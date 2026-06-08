@@ -1,0 +1,10 @@
+__pycache__/
+*.py[cod]
+
+.venv/
+venv/
+
+.DS_Store
+
+Gaussian_exp_result/
+Conv_exp_results/
