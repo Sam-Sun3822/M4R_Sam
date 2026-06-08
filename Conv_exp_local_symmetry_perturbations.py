@@ -2,7 +2,6 @@
 
 from __future__ import annotations
 
-import argparse
 import csv
 import os
 import warnings
@@ -436,73 +435,17 @@ def plot_results(out_dir: Path, local_results: list[dict]) -> None:
     savefig(figures_dir / "local_assignment_heatmaps_by_alpha.png", tight=False)
 
 
-def parse_args() -> argparse.Namespace:
-    parser = argparse.ArgumentParser(description="Run local symmetry perturbation experiment.")
-    parser.add_argument("--out-dir", type=Path, default=DEFAULT_OUT_DIR)
-    parser.add_argument("--H", type=int, default=4)
-    parser.add_argument("--W", type=int, default=4)
-    parser.add_argument("--r", type=int, default=10)
-    parser.add_argument("--kernel", nargs="+", type=float, default=[1.0, 2.0, 3.0, 4.0])
-    parser.add_argument("--kernel-size", type=int, default=2)
-    parser.add_argument("--alpha-list", nargs="+", type=float, default=[0.0, 0.25, 0.5, 1.0, 2.0, 4.0])
-    parser.add_argument("--n-train", type=int, default=256)
-    parser.add_argument("--n-val", type=int, default=256)
-    parser.add_argument("--noise-std", type=float, default=0.0)
-    parser.add_argument("--batch-size", type=int, default=64)
-    parser.add_argument("--outer-iters", type=int, default=1200)
-    parser.add_argument("--inner-steps", type=int, default=8)
-    parser.add_argument("--final-psi-epochs", type=int, default=30)
-    parser.add_argument("--lr-inner", type=float, default=5e-2)
-    parser.add_argument("--lr-outer", type=float, default=5e-2)
-    parser.add_argument("--lr-final", type=float, default=2e-2)
-    parser.add_argument("--lam-H", type=float, default=1.0)
-    parser.add_argument("--lam-nuc", type=float, default=1e-2)
-    parser.add_argument("--seed", type=int, default=0)
-    parser.add_argument("--active-col-threshold", type=float, default=1e-3)
-    parser.add_argument("--print-every", type=int, default=200)
-    return parser.parse_args()
-
-
-def config_from_args(args: argparse.Namespace) -> LocalPerturbationConfig:
-    K = args.kernel_size
-    if len(args.kernel) != K * K:
-        raise ValueError(f"--kernel must contain {K * K} values for kernel size {K}")
-    kernel = tuple(tuple(args.kernel[i * K : (i + 1) * K]) for i in range(K))
-    return LocalPerturbationConfig(
-        H=args.H,
-        W=args.W,
-        r=args.r,
-        K_left=kernel,
-        local_alpha_list=tuple(args.alpha_list),
-        n_train=args.n_train,
-        n_val=args.n_val,
-        noise_std=args.noise_std,
-        batch_size=args.batch_size,
-        outer_iters=args.outer_iters,
-        inner_steps=args.inner_steps,
-        final_psi_epochs=args.final_psi_epochs,
-        lr_inner=args.lr_inner,
-        lr_outer=args.lr_outer,
-        lr_final=args.lr_final,
-        lam_H=args.lam_H,
-        lam_nuc=args.lam_nuc,
-        seed=args.seed,
-        active_col_threshold=args.active_col_threshold,
-        print_every=args.print_every,
-    )
-
-
 def main() -> None:
-    args = parse_args()
+    out_dir = DEFAULT_OUT_DIR
     setup_plot_style()
-    cfg = config_from_args(args)
-    args.out_dir.mkdir(parents=True, exist_ok=True)
-    print(f"saving outputs to {args.out_dir}")
+    cfg = LocalPerturbationConfig()
+    out_dir.mkdir(parents=True, exist_ok=True)
+    print(f"saving outputs to {out_dir}")
 
     local_results = run_local_perturbations(cfg)
-    save_tables(args.out_dir, local_results)
-    plot_results(args.out_dir, local_results)
-    print(f"\nDone. Outputs are in {args.out_dir}")
+    save_tables(out_dir, local_results)
+    plot_results(out_dir, local_results)
+    print(f"\nDone. Outputs are in {out_dir}")
 
 
 if __name__ == "__main__":

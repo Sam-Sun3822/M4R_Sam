@@ -6,7 +6,6 @@ saves all generated data and figures under Gaussian_exp_result/.
 
 from __future__ import annotations
 
-import argparse
 import csv
 import os
 import shutil
@@ -672,40 +671,21 @@ def plot_all_experiments(
     plt.close(fig)
 
 
-def parse_args() -> argparse.Namespace:
-    parser = argparse.ArgumentParser(description="Run Gaussian shared-means experiments and save figures.")
-    parser.add_argument("--out-dir", type=Path, default=DEFAULT_OUT_DIR, help="output directory")
-    parser.add_argument("--trials", type=int, default=200, help="number of trials for newly generated results")
-    parser.add_argument("--experiments", nargs="+", default=["exp1", "exp2", "exp3", "exp4"], choices=["exp1", "exp2", "exp3", "exp4"])
-    parser.add_argument("--force", action="store_true", help="regenerate results even if cached .npy files exist")
-    parser.add_argument("--plot-only", action="store_true", help="only plot from cached .npy files")
-    parser.add_argument("--no-legacy-cache", action="store_true", help="do not copy existing _results_exp* files from the old project")
-    parser.add_argument("--single-loop-iters", type=int, default=1000, help="iterations for Ours/single_loop when generating new results")
-    parser.add_argument("--single-loop-inits", type=int, default=3, help="random initializations for Ours/single_loop")
-    parser.add_argument("--jobs", type=int, default=1, help="parallel result files to generate")
-    parser.add_argument("--torch-threads", type=int, default=1, help="CPU threads per worker for torch")
-    parser.add_argument(
-        "--quick",
-        action="store_true",
-        help="fast preview preset: 20 trials, 200 single-loop iterations, 1 init",
-    )
-    args = parser.parse_args()
-    if args.quick:
-        args.trials = min(args.trials, 20)
-        args.single_loop_iters = min(args.single_loop_iters, 200)
-        args.single_loop_inits = min(args.single_loop_inits, 1)
-        if args.jobs == 1:
-            args.jobs = max(1, min(4, (os.cpu_count() or 2) - 1))
-    return args
-
-
 def main() -> None:
-    args = parse_args()
-    out_dir: Path = args.out_dir
+    out_dir = DEFAULT_OUT_DIR
+    trials = 200
+    selected = ("exp1", "exp2", "exp3", "exp4")
+    force = False
+    plot_only = False
+    use_legacy_cache = True
+    single_loop_iters = 1000
+    single_loop_inits = 3
+    jobs = 1
+    torch_threads = 1
+
     out_dir.mkdir(parents=True, exist_ok=True)
 
     specs = experiment_specs()
-    selected = tuple(args.experiments)
     all_rows: list[dict[str, float | int | str]] = []
 
     for exp_name in selected:
@@ -714,14 +694,14 @@ def main() -> None:
         arrays = load_or_generate(
             spec=spec,
             out_dir=out_dir,
-            trials=args.trials,
-            force=args.force,
-            plot_only=args.plot_only,
-            use_legacy_cache=not args.no_legacy_cache,
-            single_loop_iters=args.single_loop_iters,
-            single_loop_inits=args.single_loop_inits,
-            jobs=args.jobs,
-            torch_threads=args.torch_threads,
+            trials=trials,
+            force=force,
+            plot_only=plot_only,
+            use_legacy_cache=use_legacy_cache,
+            single_loop_iters=single_loop_iters,
+            single_loop_inits=single_loop_inits,
+            jobs=jobs,
+            torch_threads=torch_threads,
         )
         rows = summarize_experiment(spec, arrays)
         all_rows.extend(rows)

@@ -2,7 +2,6 @@
 
 from __future__ import annotations
 
-import argparse
 import csv
 import os
 from dataclasses import dataclass
@@ -276,88 +275,20 @@ def plot_results(out_dir: Path, results: list[dict], true_structural_clusters: i
     savefig(figures_dir / "assignment_heatmaps_by_r.png")
 
 
-def parse_lam_nuc_by_r(text: str) -> dict[int, float]:
-    out = {}
-    for item in text.split(","):
-        key, value = item.split(":")
-        out[int(key.strip())] = float(value.strip())
-    return out
-
-
-def parse_args() -> argparse.Namespace:
-    parser = argparse.ArgumentParser(description="Sweep latent dimension r for the conv sharing model.")
-    parser.add_argument("--out-dir", type=Path, default=DEFAULT_OUT_DIR)
-    parser.add_argument("--H", type=int, default=4)
-    parser.add_argument("--W", type=int, default=4)
-    parser.add_argument("--kernel", nargs="+", type=float, default=[1.0, 2.0, 3.0, 4.0])
-    parser.add_argument("--kernel-size", type=int, default=2)
-    parser.add_argument("--r-list", nargs="+", type=int, default=[4, 5, 8, 32, 64, 144])
-    parser.add_argument("--lam-nuc-by-r", type=str, default="4:1e-3,5:1e-3,8:2e-3,32:5e-3,64:8e-3,144:1e-2")
-    parser.add_argument("--n-train", type=int, default=256)
-    parser.add_argument("--n-val", type=int, default=256)
-    parser.add_argument("--noise-std", type=float, default=0.0)
-    parser.add_argument("--batch-size", type=int, default=64)
-    parser.add_argument("--outer-iters", type=int, default=1200)
-    parser.add_argument("--inner-steps", type=int, default=8)
-    parser.add_argument("--final-psi-epochs", type=int, default=30)
-    parser.add_argument("--lr-inner", type=float, default=5e-2)
-    parser.add_argument("--lr-outer", type=float, default=5e-2)
-    parser.add_argument("--lr-final", type=float, default=2e-2)
-    parser.add_argument("--lam-H", type=float, default=1.0)
-    parser.add_argument("--seed", type=int, default=0)
-    parser.add_argument("--load-if-exists", action="store_true")
-    parser.add_argument("--no-save-runs", action="store_true")
-    parser.add_argument("--print-every", type=int, default=200)
-    return parser.parse_args()
-
-
-def config_from_args(args: argparse.Namespace) -> LatentSweepConfig:
-    K = args.kernel_size
-    if len(args.kernel) != K * K:
-        raise ValueError(f"--kernel must contain {K * K} values for kernel size {K}")
-    kernel = tuple(tuple(args.kernel[i * K : (i + 1) * K]) for i in range(K))
-    lam_nuc_by_r = parse_lam_nuc_by_r(args.lam_nuc_by_r)
-    missing = sorted(set(args.r_list) - set(lam_nuc_by_r))
-    if missing:
-        raise ValueError(f"--lam-nuc-by-r is missing values for r={missing}")
-    return LatentSweepConfig(
-        H=args.H,
-        W=args.W,
-        true_kernel=kernel,
-        r_list=tuple(args.r_list),
-        lam_nuc_by_r=lam_nuc_by_r,
-        n_train=args.n_train,
-        n_val=args.n_val,
-        noise_std=args.noise_std,
-        batch_size=args.batch_size,
-        outer_iters=args.outer_iters,
-        inner_steps=args.inner_steps,
-        final_psi_epochs=args.final_psi_epochs,
-        lr_inner=args.lr_inner,
-        lr_outer=args.lr_outer,
-        lr_final=args.lr_final,
-        lam_H=args.lam_H,
-        seed=args.seed,
-        load_if_exists=args.load_if_exists,
-        save_runs=not args.no_save_runs,
-        print_every=args.print_every,
-    )
-
-
 def main() -> None:
-    args = parse_args()
+    out_dir = DEFAULT_OUT_DIR
     setup_plot_style()
-    cfg = config_from_args(args)
-    args.out_dir.mkdir(parents=True, exist_ok=True)
+    cfg = LatentSweepConfig()
+    out_dir.mkdir(parents=True, exist_ok=True)
 
     _, _, K, _, _, _ = conv_dims_from_cfg(cfg)
     true_structural_clusters = K * K + 1
     print(f"true structural clusters = {true_structural_clusters} = K^2 offsets + structural zero")
-    print(f"saving outputs to {args.out_dir}")
+    print(f"saving outputs to {out_dir}")
 
     results = []
     for r in cfg.r_list:
-        run = train_or_load_run(args.out_dir, cfg, r)
+        run = train_or_load_run(out_dir, cfg, r)
         metrics = compute_metrics(run, cfg)
         results.append(metrics)
         print(
@@ -367,9 +298,9 @@ def main() -> None:
             f"stable_rank={metrics['stable_rank']:.2f} | PD={metrics['partition_distance']}"
         )
 
-    write_tables(args.out_dir, results)
-    plot_results(args.out_dir, results, true_structural_clusters=true_structural_clusters)
-    print(f"\nDone. Outputs are in {args.out_dir}")
+    write_tables(out_dir, results)
+    plot_results(out_dir, results, true_structural_clusters=true_structural_clusters)
+    print(f"\nDone. Outputs are in {out_dir}")
 
 
 if __name__ == "__main__":

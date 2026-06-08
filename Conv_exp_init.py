@@ -11,7 +11,6 @@ model, training loop, metrics, and plotting helpers.
 
 from __future__ import annotations
 
-import argparse
 import csv
 import json
 import os
@@ -482,68 +481,16 @@ def save_outputs(
     print(f"saved {out_dir / 'training_history.csv'}")
 
 
-def parse_args() -> argparse.Namespace:
-    parser = argparse.ArgumentParser(description="Run the standalone note-style conv sharing experiment.")
-    parser.add_argument("--out-dir", type=Path, default=DEFAULT_OUT_DIR)
-    parser.add_argument("--H", type=int, default=4)
-    parser.add_argument("--W", type=int, default=4)
-    parser.add_argument("--r", type=int, default=8)
-    parser.add_argument("--kernel", nargs="+", type=float, default=[1.0, 2.0, 3.0, 4.0])
-    parser.add_argument("--kernel-size", type=int, default=2)
-    parser.add_argument("--n-train", type=int, default=512)
-    parser.add_argument("--n-val", type=int, default=512)
-    parser.add_argument("--noise-std", type=float, default=0.1)
-    parser.add_argument("--batch-size", type=int, default=64)
-    parser.add_argument("--outer-iters", type=int, default=1800)
-    parser.add_argument("--inner-steps", type=int, default=20)
-    parser.add_argument("--final-psi-epochs", type=int, default=80)
-    parser.add_argument("--lr-inner", type=float, default=5e-2)
-    parser.add_argument("--lr-outer", type=float, default=5e-2)
-    parser.add_argument("--lr-final", type=float, default=2e-2)
-    parser.add_argument("--lam-H", type=float, default=1.0)
-    parser.add_argument("--lam-nuc", type=float, default=1e-4)
-    parser.add_argument("--seed", type=int, default=0)
-    parser.add_argument("--print-every", type=int, default=200)
-    return parser.parse_args()
-
-
-def config_from_args(args: argparse.Namespace) -> TrainConfig:
-    K = args.kernel_size
-    if len(args.kernel) != K * K:
-        raise ValueError(f"--kernel must contain {K * K} values for kernel size {K}")
-    kernel = tuple(tuple(args.kernel[i * K : (i + 1) * K]) for i in range(K))
-    return TrainConfig(
-        H=args.H,
-        W=args.W,
-        r=args.r,
-        true_kernel=kernel,
-        n_train=args.n_train,
-        n_val=args.n_val,
-        noise_std=args.noise_std,
-        batch_size=args.batch_size,
-        outer_iters=args.outer_iters,
-        inner_steps=args.inner_steps,
-        final_psi_epochs=args.final_psi_epochs,
-        lr_inner=args.lr_inner,
-        lr_outer=args.lr_outer,
-        lr_final=args.lr_final,
-        lam_H=args.lam_H,
-        lam_nuc=args.lam_nuc,
-        seed=args.seed,
-        print_every=args.print_every,
-    )
-
-
 def main() -> None:
-    args = parse_args()
+    out_dir = DEFAULT_OUT_DIR
     setup_plot_style()
-    config = config_from_args(args)
-    figures_dir = args.out_dir / "figures"
+    config = TrainConfig()
+    figures_dir = out_dir / "figures"
     model, G_true, task_hist, reg_hist, true_kernel = train_note_style_2d(config)
     diagnostics = inspect_and_plot_2d(model, G_true, true_kernel, figures_dir)
     plot_training_history(task_hist, reg_hist, figures_dir)
-    save_outputs(args.out_dir, config, diagnostics, task_hist, reg_hist)
-    print(f"\nDone. Outputs saved under: {args.out_dir}")
+    save_outputs(out_dir, config, diagnostics, task_hist, reg_hist)
+    print(f"\nDone. Outputs saved under: {out_dir}")
 
 
 if __name__ == "__main__":
